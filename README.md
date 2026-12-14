@@ -3,7 +3,7 @@
 > 软件工程综合实践 · 7 人小组项目
 > 覆盖「发布 → 审核 → 检索 → 认领 → 核验 → 归还」全流程的校园失物招领 Web 系统
 
-**当前版本 `v1.3.0`**：M1~M6 全部完成（FR-01~FR-20），后端 **132 个单元测试全绿**，端到端冒烟 **19 步全 PASS**，CI 与 Release 自动发布。
+**当前版本 `v1.4.0`**：M1~M6 全部完成（FR-01~FR-20），后端 **132 个单元测试全绿**，端到端冒烟 **19 步全 PASS**，CI 与 Release 自动发布。
 
 ---
 
@@ -31,7 +31,7 @@ docker compose --profile full up -d --build
 docker compose --profile full ps     # backend 应为 healthy
 ```
 
-访问：前端 <http://localhost>，后台 <http://localhost/admin>，健康检查 <http://localhost:8080/api/categories>。
+访问：前端 <http://localhost>，后台 <http://localhost/admin>，自检接口 <http://localhost:8080/api/categories>。
 
 **默认账号**：`admin / Admin@123`（首次启动创建，可用 `ADMIN_INIT_PASSWORD` 覆盖）；
 演示学生账号见[使用说明书 §1.3](项目文档/使用说明书.md)。
@@ -134,13 +134,13 @@ campus-lost-found/
 | 模块 | 主要能力 | 接口前缀 |
 |---|---|---|
 | 用户与认证 | 注册、登录（JWT 12h）、退出、资料、改密、我的三列表 | `/api/auth/*`、`/api/user/*` |
-| 失物信息 | 发布（≤3 图）、编辑、关闭、寻物状态推进、图片上传 | `/api/items`、`/api/upload/image` |
+| 失物信息 | 发布（≤3 图）、编辑、关闭、图片上传 | `/api/items`、`/api/upload/image` |
 | 浏览检索 | 列表筛选、关键词搜索（标题优先）、详情（联系方式脱敏） | `/api/items`、`/api/categories` |
 | 认领核验 | 发起认领、管理员核验（通过/拒绝，其余申请自动拒绝） | `/api/claims/*` |
 | 留言消息 | 留言、删除、消息列表、已读、未读数 | `/api/comments`、`/api/messages/*` |
 | 管理后台 | 信息审核、分类管理、用户管理（禁用即时生效）、数据统计 | `/api/admin/*` |
 
-共 **37 个 HTTP 端点**（36 条业务接口 + 健康检查）；每次请求经 `JwtInterceptor` 校验签名、过期与账号状态。
+共 **35 个 HTTP 端点**（按详细设计 2.0 对齐：不含寻物推进与系统健康检查）；每次请求经 `JwtInterceptor` 校验签名、过期与账号状态。
 
 **图形材料**（均可编辑，含 `.drawio` + `.svg` + `.png`）：
 需求阶段——[用例图](需求文档/需求分析阶段相关的图/用例图.svg)、[ER 图](需求文档/需求分析阶段相关的图/ER图.svg)、[类图](需求文档/需求分析阶段相关的图/类图.svg)、[状态转换图](需求文档/需求分析阶段相关的图/状态转换图.svg)；
