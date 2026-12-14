@@ -1,15 +1,17 @@
 -- =============================================================================
 --  校园失物招领系统 —— 数据库物理设计脚本
 --  文件：lost_found.sql
---  版本：V1.0        日期：2026-11
+--  版本：V2.0（与《详细设计说明书》V2.0、《概要设计说明书》V1.1 配套）
+--  日期：2026-12
 --  数据库：MySQL 8.0 / InnoDB / utf8mb4（utf8mb4_general_ci）
 --  说明：
 --    1) 本脚本可重复执行：先按外键依赖的逆序删除表，再依次创建 7 张业务表。
---    2) 脚本末尾写入 6 条物品分类的初始数据；管理员账号不在此处硬编码密文，
---       由应用启动时由 DataInitializer 幂等创建（见文末说明），避免明文/伪密文入库。
---    3) lost_item.close_reason 存放关闭/下架理由（管理员下架必填），与 reject_reason 语义分开
---    4) 所有表均使用 BIGINT 主键、DATETIME 时间戳，注释与字段一一对应
---       《详细设计说明书》5.x 节。
+--    2) 列长度与《概要设计说明书》V1.1 第 5.3 节逐列一致；业务层另有更严的
+--       长度上限（标题 ≤30 字、描述 ≤500 字、认领说明 ≤300 字、留言 ≤200 字），
+--       由 Jakarta Validation 在入口处校验，数据库列按"留有余量"的宽度定义。
+--    3) 脚本末尾写入 6 条物品分类的初始数据；管理员账号不在此处硬编码密文，
+--       由应用启动时的 DataInitializer 幂等创建（见文末说明），避免伪密文入库。
+--    4) 7 张表与九个领域类的对应关系见《详细设计说明书》3.6 节表 3-6、第 5 章。
 -- =============================================================================
 
 SET NAMES utf8mb4;
@@ -31,19 +33,18 @@ DROP TABLE IF EXISTS `user`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- -----------------------------------------------------------------------------
--- 1. 用户表 user
+-- 1. 用户表 user —— 对应类 User / Student / Admin（单表继承，role 区分）
 --    学生与管理员共用一张表，以 role 区分；禁止物理删除，仅以 status 停用。
 -- -----------------------------------------------------------------------------
 CREATE TABLE `user` (
     `id`         BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
     `student_no` VARCHAR(20)     NOT NULL                COMMENT '学号/工号，登录账号，6~12 位',
     `password`   VARCHAR(100)    NOT NULL                COMMENT 'BCrypt 密文（$2a$10$...，60 字符）',
-    `nickname`   VARCHAR(30)     NOT NULL                COMMENT '昵称，2~12 字',
-    `phone`      VARCHAR(20)     NOT NULL                COMMENT '联系方式，5~20 位（手机号 / QQ / 微信）',
-    `role`       TINYINT         NOT NULL DEFAULT 0      COMMENT '角色：0-学生 1-管理员',
-    `status`     TINYINT         NOT NULL DEFAULT 0      COMMENT '状态：0-正常 1-禁用',
+    `nickname`   VARCHAR(50)     NOT NULL                COMMENT '昵称，业务上限 2~12 字',
+    `phone`      VARCHAR(50)     NOT NULL                COMMENT '手机号，11 位',
+    `role`       TINYINT         NOT NULL DEFAULT 0      COMMENT '角色：0-学生 1-管理员（枚举 Role）',
+    `status`     TINYINT         NOT NULL DEFAULT 0      COMMENT '状态：0-正常 1-禁用（枚举 UserStatus）',
     `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间',
-    `updated_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_user_student_no` (`student_no`),
     KEY `idx_user_role_status` (`role`, `status`)
@@ -51,12 +52,12 @@ CREATE TABLE `user` (
   COMMENT = '用户表（学生与管理员）';
 
 -- -----------------------------------------------------------------------------
--- 2. 物品分类表 category
+-- 2. 物品分类表 category —— 对应类 Category
 --    由管理员维护；存在关联失物信息时禁止删除（应用层校验 + RESTRICT 外键兜底）。
 -- -----------------------------------------------------------------------------
 CREATE TABLE `category` (
     `id`         BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `name`       VARCHAR(20)     NOT NULL                COMMENT '分类名称，唯一，如“证件”',
+    `name`       VARCHAR(50)     NOT NULL                COMMENT '分类名称，唯一，如“证件”',
     `sort`       INT             NOT NULL DEFAULT 0      COMMENT '显示顺序，升序',
     `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (`id`),
@@ -65,23 +66,22 @@ CREATE TABLE `category` (
   COMMENT = '物品分类表';
 
 -- -----------------------------------------------------------------------------
--- 3. 失物信息表 lost_item
+-- 3. 失物信息表 lost_item —— 对应类 LostItem
 --    寻物/拾物共用一张表，以 type 区分；审核状态与物品状态彼此独立。
 -- -----------------------------------------------------------------------------
 CREATE TABLE `lost_item` (
     `id`            BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
     `type`          TINYINT         NOT NULL DEFAULT 1      COMMENT '类型：0-寻物 1-拾物',
-    `title`         VARCHAR(30)     NOT NULL                COMMENT '标题，不超过 30 字',
-    `description`   TEXT            NULL                    COMMENT '详细描述，不超过 500 字',
+    `title`         VARCHAR(60)     NOT NULL                COMMENT '标题，业务上限 30 字',
+    `description`   VARCHAR(1000)   NULL                    COMMENT '详细描述，业务上限 500 字',
     `category_id`   BIGINT NOT NULL                COMMENT '分类 ID，外键 category.id',
     `user_id`       BIGINT NOT NULL                COMMENT '发布者 ID，外键 user.id',
     `happen_time`   DATETIME        NOT NULL                COMMENT '丢失/拾获时间',
     `happen_place`  VARCHAR(100)    NOT NULL                COMMENT '丢失/拾获地点',
     `contact`       VARCHAR(50)     NOT NULL                COMMENT '联系方式，仅登录用户可见',
-    `audit_status`  TINYINT         NOT NULL DEFAULT 0      COMMENT '审核状态：0-待审核 1-通过 2-驳回',
-    `reject_reason` VARCHAR(100)    NULL                    COMMENT '驳回原因，仅 audit_status=2 时有值，1~100 字',
-    `close_reason`  VARCHAR(200)    NULL                    COMMENT '关闭/下架理由，管理员下架时必填，1~100 字',
-    `item_status`   TINYINT         NOT NULL DEFAULT 0      COMMENT '物品状态：0-进行中 1-处理中 2-已完成 3-已关闭',
+    `audit_status`  TINYINT         NOT NULL DEFAULT 0      COMMENT '审核状态：0-待审核 1-通过 2-驳回（枚举 AuditStatus）',
+    `reject_reason` VARCHAR(200)    NULL                    COMMENT '驳回原因，仅 audit_status=2 时有值，1~100 字',
+    `item_status`   TINYINT         NOT NULL DEFAULT 0      COMMENT '物品状态：0-进行中 1-处理中 2-已完成 3-已关闭（枚举 ItemStatus）',
     `created_at`    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',
     `updated_at`    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
@@ -97,7 +97,7 @@ CREATE TABLE `lost_item` (
   COMMENT = '失物信息表（寻物/拾物）';
 
 -- -----------------------------------------------------------------------------
--- 4. 物品图片表 item_image
+-- 4. 物品图片表 item_image —— 对应类 Image（聚合于 LostItem）
 --    一条失物信息最多 3 张图片，以 sort 升序展示；url 存储相对路径 /uploads/...
 -- -----------------------------------------------------------------------------
 CREATE TABLE `item_image` (
@@ -113,19 +113,18 @@ CREATE TABLE `item_image` (
   COMMENT = '物品图片表';
 
 -- -----------------------------------------------------------------------------
--- 5. 认领申请表 claim
+-- 5. 认领申请表 claim —— 对应类 Claim
 --    同一用户对同一条失物信息只允许存在一条申请（唯一索引兜底，防并发重复提交）。
 -- -----------------------------------------------------------------------------
 CREATE TABLE `claim` (
     `id`           BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
     `item_id`      BIGINT NOT NULL                COMMENT '失物信息 ID',
     `applicant_id` BIGINT NOT NULL                COMMENT '申请人 ID',
-    `detail_desc`  VARCHAR(300)    NOT NULL                COMMENT '认领说明，1~300 字',
-    `status`       TINYINT         NOT NULL DEFAULT 0      COMMENT '核验状态：0-待核验 1-通过 2-拒绝',
+    `detail_desc`  VARCHAR(600)    NOT NULL                COMMENT '认领说明，业务上限 300 字',
+    `status`       TINYINT         NOT NULL DEFAULT 0      COMMENT '核验状态：0-待核验 1-通过 2-拒绝（枚举 ClaimStatus）',
     `reply`        VARCHAR(200)    NULL                    COMMENT '管理员回复/拒绝原因，≤200 字',
     `admin_id`     BIGINT NULL                    COMMENT '核验管理员 ID，未处理为 NULL',
     `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
-    `updated_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间（含核验时间）',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_claim_item_applicant` (`item_id`, `applicant_id`),
     KEY `idx_claim_status_created` (`status`, `created_at`),
@@ -141,14 +140,14 @@ CREATE TABLE `claim` (
   COMMENT = '认领申请表';
 
 -- -----------------------------------------------------------------------------
--- 6. 留言表 comment
+-- 6. 留言表 comment —— 对应类 Comment
 --    仅登录用户可发表；不设层级，按时间正序展示。
 -- -----------------------------------------------------------------------------
 CREATE TABLE `comment` (
     `id`         BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
     `item_id`    BIGINT NOT NULL                COMMENT '失物信息 ID',
     `user_id`    BIGINT NOT NULL                COMMENT '留言用户 ID',
-    `content`    VARCHAR(200)    NOT NULL                COMMENT '留言内容，1~200 字',
+    `content`    VARCHAR(500)    NOT NULL                COMMENT '留言内容，业务上限 200 字',
     `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '留言时间',
     PRIMARY KEY (`id`),
     KEY `idx_comment_item` (`item_id`, `created_at`),
@@ -161,7 +160,7 @@ CREATE TABLE `comment` (
   COMMENT = '留言表';
 
 -- -----------------------------------------------------------------------------
--- 7. 站内消息表 message
+-- 7. 站内消息表 message —— 对应类 Message
 --    from_user_id = 0 表示系统消息（因此该列不建外键，避免与 0 值冲突）。
 --    type：1-审核结果 2-留言提醒 3-认领申请提醒 4-认领结果 5-系统通知
 -- -----------------------------------------------------------------------------
@@ -169,7 +168,7 @@ CREATE TABLE `message` (
     `id`           BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
     `to_user_id`   BIGINT NOT NULL                COMMENT '接收人 ID',
     `from_user_id` BIGINT NOT NULL DEFAULT 0      COMMENT '发送人 ID，0 表示系统',
-    `type`         TINYINT         NOT NULL                COMMENT '消息类型：1-审核结果 2-留言提醒 3-认领申请提醒 4-认领结果 5-系统通知',
+    `type`         TINYINT         NOT NULL DEFAULT 5      COMMENT '消息类型：1~5',
     `content`      VARCHAR(500)    NOT NULL                COMMENT '消息正文',
     `item_id`      BIGINT NULL                    COMMENT '关联失物信息 ID，可为空',
     `is_read`      TINYINT         NOT NULL DEFAULT 0      COMMENT '是否已读：0-未读 1-已读',
@@ -182,7 +181,7 @@ CREATE TABLE `message` (
   COMMENT = '站内消息表';
 
 -- -----------------------------------------------------------------------------
--- 8. 初始数据：物品分类（6 类，与《需求规格说明书》一致）
+-- 8. 初始数据：物品分类（6 类，与《需求规格说明书》V1.3 一致）
 -- -----------------------------------------------------------------------------
 INSERT INTO `category` (`name`, `sort`) VALUES
     ('证件', 1),
