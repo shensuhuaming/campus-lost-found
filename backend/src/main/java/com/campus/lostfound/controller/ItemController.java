@@ -5,7 +5,6 @@ import com.campus.lostfound.common.Result;
 import com.campus.lostfound.dto.CloseDTO;
 import com.campus.lostfound.dto.ItemQuery;
 import com.campus.lostfound.dto.ItemSaveDTO;
-import com.campus.lostfound.dto.ItemStatusDTO;
 import com.campus.lostfound.service.ItemService;
 import com.campus.lostfound.vo.CategoryVO;
 import com.campus.lostfound.vo.ItemCardVO;
@@ -54,12 +53,6 @@ public class ItemController {
         return Result.ok();
     }
 
-    /** 寻物状态推进（U2.5）：1 处理中，2 已完成。 */
-    @PutMapping("/{id}/status")
-    public Result<Void> advance(@PathVariable Long id, @Valid @RequestBody ItemStatusDTO dto) {
-        itemService.advance(id, dto.getTargetStatus());
-        return Result.ok();
-    }
 
     /** 列表与检索（U3.1、U3.2）：仅返回已通过审核且未关闭的信息。 */
     @GetMapping

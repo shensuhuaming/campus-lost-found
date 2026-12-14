@@ -159,30 +159,6 @@ public class ItemServiceImpl implements ItemService {
         messageService.push(item.getUserId(), MessageTypeEnum.SYSTEM, "你发布的信息已关闭", id);
     }
 
-    // ---------------- U2.5 寻物状态推进 ----------------
-
-    @Override
-    @Transactional
-    public void advance(Long id, Integer targetStatus) {
-        LostItem item = requireItem(id);
-        requireOwnerOrAdmin(item);
-        if (!Integer.valueOf(ItemTypeEnum.LOST.getCode()).equals(item.getType())
-                || !Integer.valueOf(AuditStatusEnum.APPROVED.getCode()).equals(item.getAuditStatus())) {
-            throw new BusinessException(ResultCode.ITEM_STATUS_ILLEGAL);       // 仅已过审的寻物
-        }
-        ItemStatusMachine.checkItem(item.getItemStatus(), targetStatus);
-        int rows = itemMapper.update(null, new LambdaUpdateWrapper<LostItem>()
-                .eq(LostItem::getId, id)
-                .eq(LostItem::getItemStatus, item.getItemStatus())
-                .set(LostItem::getItemStatus, targetStatus));
-        if (rows != 1) {
-            throw new BusinessException(ResultCode.ITEM_STATUS_ILLEGAL);
-        }
-        messageService.push(item.getUserId(), MessageTypeEnum.SYSTEM,
-                Integer.valueOf(ItemStatusEnum.PROCESSING.getCode()).equals(targetStatus)
-                        ? "已标记为处理中（已联系到拾到者）" : "已标记为已完成（物品已找回）", id);
-    }
-
     // ---------------- U3.1 / U3.2 列表与检索 ----------------
 
     @Override

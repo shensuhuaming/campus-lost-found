@@ -255,48 +255,6 @@ class ItemServiceImplTest {
         verify(messageService).push(eq(77L), eq(MessageTypeEnum.CLAIM_RESULT), any(), eq(101L));
     }
 
-    // ---------------- U2.5 寻物推进 ----------------
-
-    @Test
-    @DisplayName("寻物推进成功：进行中 → 处理中")
-    void advance_lost_success() {
-        LostItem lost = item(101L, 12L, 0, 0);
-        lost.setAuditStatus(1);
-        when(itemMapper.selectById(101L)).thenReturn(lost);
-        when(itemMapper.update(any(), any())).thenReturn(1);
-
-        itemService.advance(101L, 1);
-
-        verify(itemMapper).update(any(), any());
-        verify(messageService).push(eq(12L), eq(MessageTypeEnum.SYSTEM), any(), eq(101L));
-    }
-
-    @Test
-    @DisplayName("寻物推进失败：拾物调用返回 2003")
-    void advance_found_returns2003() {
-        LostItem found = item(101L, 12L, 1, 0);
-        found.setAuditStatus(1);
-        when(itemMapper.selectById(101L)).thenReturn(found);
-
-        assertThatThrownBy(() -> itemService.advance(101L, 1))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getCode())
-                .isEqualTo(ResultCode.ITEM_STATUS_ILLEGAL);
-    }
-
-    @Test
-    @DisplayName("寻物推进失败：跳级（进行中 → 已完成）返回 2003")
-    void advance_skipLevel_returns2003() {
-        LostItem lost = item(101L, 12L, 0, 0);
-        lost.setAuditStatus(1);
-        when(itemMapper.selectById(101L)).thenReturn(lost);
-
-        assertThatThrownBy(() -> itemService.advance(101L, 2))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getCode())
-                .isEqualTo(ResultCode.ITEM_STATUS_ILLEGAL);
-    }
-
     // ---------------- U3.1 / U3.3 ----------------
 
     @Test

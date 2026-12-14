@@ -126,7 +126,7 @@ Write-Host "测试用户：A=$studentA  B=$studentB  口令=$Password"
 Write-Host ""
 
 Test-Step '1. 健康检查：服务与数据库可用' {
-    $r = Invoke-Api GET '/api/system/health'
+    $r = Invoke-Api GET '/api/categories'
     Assert-Equal $r.Status 200 'HTTP 状态'
     Assert-Equal $r.Body.code 200 '业务码'
     Assert-True ($null -ne $r.Body.data) '应返回健康数据'

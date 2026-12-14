@@ -21,8 +21,6 @@ public interface ItemService {
     /** 关闭（U2.4）：进行中/处理中可关闭，管理员必须填理由。 */
     void close(Long id, String reason);
 
-    /** 寻物状态推进（U2.5）：0→1（已联系）、1→2（已找回）。 */
-    void advance(Long id, Integer targetStatus);
 
     /** 列表与检索（U3.1、U3.2）。 */
     PageResult<ItemCardVO> page(ItemQuery query);

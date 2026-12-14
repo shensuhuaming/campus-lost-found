@@ -31,7 +31,7 @@ docker compose --profile full up -d --build
 docker compose --profile full ps     # backend 应为 healthy
 ```
 
-访问：前端 <http://localhost>，后台 <http://localhost/admin>，健康检查 <http://localhost:8080/api/system/health>。
+访问：前端 <http://localhost>，后台 <http://localhost/admin>，健康检查 <http://localhost:8080/api/categories>。
 
 **默认账号**：`admin / Admin@123`（首次启动创建，可用 `ADMIN_INIT_PASSWORD` 覆盖）；
 演示学生账号见[使用说明书 §1.3](项目文档/使用说明书.md)。

@@ -17,7 +17,6 @@ const loading = ref(false)
 const id = computed(() => Number(route.params.id))
 const isOwner = computed(() => !!detail.value && auth.user?.id === detail.value.publisher?.id)
 const canEdit = computed(() => isOwner.value && detail.value?.itemStatus === 0)
-const canAdvance = computed(() => isOwner.value && detail.value?.type === 0
   && detail.value?.auditStatus === 1 && (detail.value?.itemStatus === 0 || detail.value?.itemStatus === 1))
 const canClose = computed(() => (isOwner.value || auth.isAdmin) && detail.value != null
   && (detail.value.itemStatus === 0 || detail.value.itemStatus === 1))
@@ -38,21 +37,6 @@ async function onEdit() {
   router.push(`/items/${id.value}/edit`)
 }
 
-async function onAdvance(target: number) {
-  const tip = target === 1 ? '标记为「已联系到拾到者」？' : '标记为「已找回」？'
-  try {
-    await ElMessageBox.confirm(tip, '提示', { type: 'warning' })
-  } catch {
-    return
-  }
-  try {
-    await advanceItem(id.value, target)
-    ElMessage.success('状态已更新')
-    await load()
-  } catch (e) {
-    ElMessage.error((e as Error).message)
-  }
-}
 
 async function onClose() {
   let reason: string | undefined
@@ -172,9 +156,6 @@ onMounted(load)
         </div>
         <div class="detail-actions">
           <el-button v-if="canEdit" size="small" @click="onEdit">编辑</el-button>
-          <el-button v-if="canAdvance" size="small" type="primary" @click="onAdvance(detail.itemStatus === 0 ? 1 : 2)">
-            {{ detail.itemStatus === 0 ? '已联系到拾到者' : '已找回' }}
-          </el-button>
           <el-button v-if="canClose" size="small" type="danger" plain @click="onClose">关闭</el-button>
           <el-button v-if="detail.type === 1 && detail.itemStatus === 0" size="small" type="warning"
                      :disabled="detail.myClaimStatus !== null" @click="onClaim">

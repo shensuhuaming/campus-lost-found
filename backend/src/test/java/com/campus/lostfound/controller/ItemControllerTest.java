@@ -120,13 +120,4 @@ class ItemControllerTest {
                 .andExpect(jsonPath("$.code").value(200));
     }
 
-    @Test
-    @DisplayName("寻物推进：targetStatus 缺失返回 1001")
-    void advance_missingTarget_returns1001() throws Exception {
-        mockMvc.perform(put("/api/items/101/status")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(1001));
-    }
 }
