@@ -17,7 +17,6 @@ const loading = ref(false)
 const id = computed(() => Number(route.params.id))
 const isOwner = computed(() => !!detail.value && auth.user?.id === detail.value.publisher?.id)
 const canEdit = computed(() => isOwner.value && detail.value?.itemStatus === 0)
-  && detail.value?.auditStatus === 1 && (detail.value?.itemStatus === 0 || detail.value?.itemStatus === 1))
 const canClose = computed(() => (isOwner.value || auth.isAdmin) && detail.value != null
   && (detail.value.itemStatus === 0 || detail.value.itemStatus === 1))
 

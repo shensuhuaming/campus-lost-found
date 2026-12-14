@@ -3,7 +3,7 @@
 > 软件工程综合实践 · 7 人小组项目
 > 覆盖「发布 → 审核 → 检索 → 认领 → 核验 → 归还」全流程的校园失物招领 Web 系统
 
-**当前版本 `v1.3.0`**：M1~M6 全部完成（FR-01~FR-20），后端 **138 个单元测试全绿**，端到端冒烟 **19 步全 PASS**，CI 与 Release 自动发布。
+**当前版本 `v1.3.0`**：M1~M6 全部完成（FR-01~FR-20），后端 **132 个单元测试全绿**，端到端冒烟 **19 步全 PASS**，CI 与 Release 自动发布。
 
 ---
 
@@ -82,7 +82,7 @@ campus-lost-found/
 │  │  ├─ mapper/                # MyBatis-Plus + 少量关联查询
 │  │  ├─ security/              # JwtUtil、JwtInterceptor、SecurityUtil
 │  │  └─ common/ config/        # 统一响应、异常、分页、CORS、Jackson
-│  └─ src/test/java/            # 17 个测试类 / 138 个用例
+│  └─ src/test/java/            # 17 个测试类 / 132 个用例
 ├─ frontend/src/                # Vue 3：api/、views/（9 页）、stores/、router/
 ├─ db/init/01-schema.sql        # 7 张表 + 6 条分类种子（容器首启执行）
 ├─ scripts/smoke-test.*         # 端到端冒烟（19 步）
