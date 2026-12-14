@@ -5,7 +5,7 @@ public enum ClaimStatusEnum {
 
     PENDING(0, "待核验"),
     APPROVED(1, "已通过"),
-    REJECTED(2, "已拒绝");
+    REJECTED(2, "未通过");
 
     private final int code;
     private final String text;

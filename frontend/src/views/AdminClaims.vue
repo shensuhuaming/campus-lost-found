@@ -89,7 +89,7 @@ onMounted(load)
         <el-radio-group :model-value="status" @update:model-value="onTabChange">
           <el-radio-button :value="0">待核验</el-radio-button>
           <el-radio-button :value="1">已通过</el-radio-button>
-          <el-radio-button :value="2">已拒绝</el-radio-button>
+          <el-radio-button :value="2">未通过</el-radio-button>
         </el-radio-group>
         <el-input v-model="keyword" placeholder="物品标题或申请人学号" clearable style="width: 240px"
                   @keyup.enter="load" />
